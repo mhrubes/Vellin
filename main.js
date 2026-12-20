@@ -62,7 +62,7 @@ function sanitizeUser(u = {}) {
       : [],
     winWidth: clamp(u.winWidth, 820, 7680, 1100),
     winHeight: clamp(u.winHeight, 600, 4320, 760),
-    idleMinutes: clamp(u.idleMinutes, 1, 60, 5),
+    idleMinutes: Number.isFinite(+u.idleMinutes) && +u.idleMinutes > 0 ? Math.round(Math.max(5 / 60, Math.min(60, +u.idleMinutes)) * 6000) / 6000 : 5, // minuty (i zlomky), min. 5 s
     notifyMinutes: clamp0(u.notifyMinutes, 0, 120, 5), // upozornění před naplánovanou akcí, 0 = vypnuto
     taskNotify: u.taskNotify === undefined ? true : !!u.taskNotify, // připomínky úloh
     _migrated: !!u._migrated
@@ -318,7 +318,7 @@ ipcMain.handle('roles:remove', (_e, id) => {
 ipcMain.handle('auth:status', () => ({ configured: !!sys.auth }));
 ipcMain.handle('auth:setup', (_e, pw) => {
   if (sys.auth) return { ok: false, error: 'Heslo už je nastavené.' };
-  if (typeof pw !== 'string' || pw.length < 3) return { ok: false, error: 'Heslo musí mít alespoň 3 znaky.' };
+  if (typeof pw !== 'string' || pw.length < 1) return { ok: false, error: 'Zadej heslo.' };
   sys.auth = makeSecret(pw);
   saveSys();
   auditLog?.add(ADMIN_NAME, 'auth.setup', 'První nastavení hesla ADMIN');
@@ -352,7 +352,7 @@ ipcMain.handle('auth:changePassword', async (_e, oldPw, newPw) => {
     await delay(700);
     return { ok: false, error: 'Současné heslo není správné.' };
   }
-  if (typeof newPw !== 'string' || newPw.length < 3) return { ok: false, error: 'Nové heslo musí mít alespoň 3 znaky.' };
+  if (typeof newPw !== 'string' || newPw.length < 1) return { ok: false, error: 'Zadej nové heslo.' };
   if (newPw === oldPw) return { ok: false, error: 'Nové heslo musí být jiné než současné.' };
   Object.assign(rec, makeSecret(newPw));
   if (rec !== sys.auth) rec.mustChange = false;
@@ -375,8 +375,8 @@ ipcMain.handle('users:save', (_e, p) => {
   if (p?.isNew && existing) return { ok: false, error: 'Uživatel s tímto jménem už existuje.' };
   if (!p?.isNew && !existing) return { ok: false, error: 'Uživatel neexistuje.' };
   const hasPw = typeof p?.password === 'string' && p.password.length > 0;
-  if ((p?.isNew || hasPw) && !(typeof p.password === 'string' && p.password.length >= 3))
-    return { ok: false, error: 'Heslo musí mít alespoň 3 znaky.' };
+  if ((p?.isNew || hasPw) && !(typeof p.password === 'string' && p.password.length >= 1))
+    return { ok: false, error: 'Zadej heslo.' };
   const perms = permMap(p?.perms);
   for (const k of ALL) if (perms[k] && !role.perms[k]) perms[k] = false; // nikdy víc než role
   const mustChange = p?.isNew ? p?.mustChange !== false : hasPw ? !!p?.mustChange : !!existing.mustChange;
@@ -713,6 +713,10 @@ function createWindow() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
   win.setMenu(null);
+  // Ikona na hlavním panelu: bez ní Windows u spuštění přes electron.exe ukáže výchozí ikonu Electronu
+  win.setIcon(nativeImage.createFromPath(ICON));
+  win.setAppDetails({ appId: 'cz.vellin.app', appIconPath: ICON, appIconIndex: 0, relaunchDisplayName: 'Vellin',
+    relaunchCommand: `"${process.execPath}"${app.isPackaged ? '' : ` "${__dirname}"`}` });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', e => e.preventDefault());
   win.loadFile(path.join(__dirname, 'src', 'index.html'));

@@ -267,14 +267,16 @@
           <div class="collapse show" id="c-sec"><div class="card-body">
             <form id="idleForm" data-perm-edit="set.security.edit">
               <label class="form-label" for="setIdle">Automatické odhlášení při nečinnosti</label>
-              <div class="input-group mb-2" style="max-width:220px"><input id="setIdle" type="number" min="1" max="60" class="form-control"><span class="input-group-text">minut</span></div>
+              <div class="input-group mb-2" style="max-width:220px"><input id="setIdle" type="number" min="5" max="3600" class="form-control"><span class="input-group-text">sekund</span></div>
               <div class="d-flex flex-wrap gap-2 mb-3">
-                <button type="button" class="btn btn-sm btn-outline-secondary preset" data-idle="1">1 min</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary preset" data-idle="2">2 min</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary preset" data-idle="5">5 min</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary preset" data-idle="10">10 min</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary preset" data-idle="15">15 min</button>
-                <button type="button" class="btn btn-sm btn-outline-secondary preset" data-idle="30">30 min</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary preset" data-idle="15">15 s</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary preset" data-idle="30">30 s</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary preset" data-idle="60">1 min</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary preset" data-idle="120">2 min</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary preset" data-idle="300">5 min</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary preset" data-idle="600">10 min</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary preset" data-idle="900">15 min</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary preset" data-idle="1800">30 min</button>
               </div>
               <button class="btn btn-primary">Uložit</button>
               <p class="small text-secondary mt-3 mb-0">Platí hned po uložení. Minutu před odhlášením se zobrazí varování.</p>
@@ -360,7 +362,8 @@
         <div class="card-body">
           <div data-pcpane="procs">
             <div class="d-flex justify-content-between align-items-center mb-2">
-              <span class="small text-secondary">30 procesů s největší spotřebou RAM (obnovuje se každých 5 s)</span>
+              <input id="procSearch" class="form-control form-control-sm me-2" style="max-width:320px" placeholder="Hledat proces (název nebo PID)…">
+              <span id="procInfo" class="small text-secondary me-auto"></span>
               <button type="button" class="btn btn-sm btn-outline-secondary" data-pcrefresh="procs"><i class="bi bi-arrow-clockwise me-1"></i>Obnovit</button>
             </div>
             <div class="table-responsive"><table class="table table-sm align-middle mb-0">

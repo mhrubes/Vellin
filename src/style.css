@@ -154,3 +154,16 @@ body {
 #pcTabs .nav-link { border-radius: 10px; color: inherit; }
 #pcTabs .nav-link.active { background: linear-gradient(135deg, var(--accent), #4f46e5); color: #fff; }
 #page-pc .table, #page-audit .table { --bs-table-bg: transparent; }
+
+/* Křížek pro smazání textu v polích */
+.clr-wrap { position: relative; }
+.clr-wrap > .form-control { padding-right: 2rem; }
+.clr-btn {
+  display: none; position: absolute; top: 50%; right: .45rem; transform: translateY(-50%);
+  width: 1.4rem; height: 1.4rem; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--bs-secondary-color); line-height: 1; font-size: .7rem; align-items: center; justify-content: center;
+}
+.clr-btn:hover { background: var(--bs-tertiary-bg); color: var(--bs-body-color); }
+.clr-wrap.has-val:hover > .clr-btn, .clr-wrap.has-val:focus-within > .clr-btn { display: inline-flex; }
+.card-header.collapsible { cursor: pointer; user-select: none; }
+.card-header.collapsible .drag-handle { cursor: grab; }

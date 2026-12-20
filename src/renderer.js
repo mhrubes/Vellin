@@ -123,7 +123,7 @@ $('#loginForm').addEventListener('submit', async e => {
 });
 // Po odhlášení se z nezobrazených stránek odstraní data předchozího uživatele (aby je další uživatel neviděl)
 function clearViews() {
-  ['#pcProcRows', '#svcRows', '#startRows', '#diskHealthRows', '#hotRows', '#updFound', '#auditRows', '#roleRows', '#userRows', '#taskRows', '#shutList', '#permGroups', '#userPermGroups', '#procRows', '#diskList']
+  ['#pcProcRows', '#procInfo', '#svcRows', '#startRows', '#diskHealthRows', '#hotRows', '#updFound', '#auditRows', '#roleRows', '#userRows', '#taskRows', '#shutList', '#permGroups', '#userPermGroups', '#procRows', '#diskList']
     .forEach(s => { const e = $(s); if (e) e.innerHTML = ''; });
   svcAll = []; hist.cpu = []; hist.ram = [];
   showRoleList(); showUserList();
@@ -132,8 +132,9 @@ function clearViews() {
 function doLogout(msg, type = 'secondary', reason = '') {
   api.auth.logout(reason);
   tasks = []; shuts = []; perms = new Set(); clearViews();
-  cmModal.hide(); idleModal.hide(); idleShown = false;
-  sessionStorage.removeItem('auth'); location.hash = ''; route();
+  idleShown = false;
+  sessionStorage.removeItem('auth');
+  cmModal.hide(); idleModal.hide(); location.hash = ''; route();
   toast(msg, type);
 }
 $('#logout').addEventListener('click', async () => {
@@ -144,8 +145,8 @@ $('#logout').addEventListener('click', async () => {
 // ===== Automatické odhlášení při nečinnosti (jako v bankovnictví) =====
 let IDLE_MS = 5 * 60e3, WARN_MS = 60e3;
 function setIdleMinutes(min) {
-  IDLE_MS = Math.max(1, +min || 5) * 60e3;
-  WARN_MS = Math.min(60e3, IDLE_MS / 2); // varování poslední minutu (u 1 min limitu poslední půlminutu)
+  IDLE_MS = Math.max(5e3, Math.round((+min || 5) * 60e3));
+  WARN_MS = Math.min(60e3, IDLE_MS / 2); // varování poslední minutu (u kratších limitů poslední polovinu)
   lastActivity = Date.now();
 }
 api.settings.get().then(s => setIdleMinutes(s.idleMinutes));
@@ -160,6 +161,8 @@ document.addEventListener('mousemove', e => {
   if (e.screenX !== lastX || e.screenY !== lastY) { lastX = e.screenX; lastY = e.screenY; bump(); }
 }, { passive: true });
 $('#sessionRing').addEventListener('click', () => { lastActivity = Date.now(); toast('Relace prodloužena.', 'info'); });
+// Bootstrap ignoruje hide() během animace zobrazení – po jejím dokončení se okno schová, pokud už nemá být vidět
+idleEl.addEventListener('shown.bs.modal', () => { if (!idleShown || !sessionStorage.getItem('auth')) { idleShown = false; idleModal.hide(); } });
 $('#idleStay').addEventListener('click', () => { idleShown = false; lastActivity = Date.now(); idleModal.hide(); });
 $('#idleOut').addEventListener('click', () => doLogout('Odhlášeno.'));
 setInterval(() => {
@@ -390,6 +393,7 @@ const syncAuto = () => document.querySelectorAll('#autoOpts input, #autoOpts but
 $('#setAuto').addEventListener('change', syncAuto);
 document.querySelectorAll('[data-delay]').forEach(b => b.addEventListener('click', () => { $('#setDelay').value = b.dataset.delay; markPresets(); }));
 // zvýrazní preset, který odpovídá aktuální hodnotě v polích
+const fmtSec = s => s >= 60 && s % 60 === 0 ? `${s / 60} min` : `${s} s`;
 function markPresets() {
   document.querySelectorAll('[data-delay]').forEach(b => b.classList.toggle('active', b.dataset.delay === String(+$('#setDelay').value)));
   document.querySelectorAll('[data-size]').forEach(b => b.classList.toggle('active', b.dataset.size === `${+$('#setW').value}x${+$('#setH').value}`));
@@ -399,18 +403,18 @@ function markPresets() {
 document.querySelectorAll('[data-idle]').forEach(b => b.addEventListener('click', () => { $('#setIdle').value = b.dataset.idle; markPresets(); }));
 $('#idleForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const min = Math.max(1, Math.min(60, Math.floor(+$('#setIdle').value) || 5));
-  if (!await confirmBox({ title: 'Automatické odhlášení', body: `Při nečinnosti tě aplikace odhlásí po <b>${min} min</b>. Platí hned.`, ok: 'Uložit' })) return;
+  const sec = Math.max(5, Math.min(3600, Math.floor(+$('#setIdle').value) || 300)), min = sec / 60;
+  if (!await confirmBox({ title: 'Automatické odhlášení', body: `Při nečinnosti tě aplikace odhlásí po <b>${fmtSec(sec)}</b>. Platí hned.`, ok: 'Uložit' })) return;
   const s = await api.settings.set({ ...await api.settings.get(), idleMinutes: min });
   setIdleMinutes(s.idleMinutes);
   await loadSettings();
-  toast(`Automatické odhlášení nastaveno na ${s.idleMinutes} min.`);
+  toast(`Automatické odhlášení nastaveno na ${fmtSec(Math.round(s.idleMinutes * 60))}.`);
 });
 ['#setDelay', '#setW', '#setH', '#setIdle', '#setNotify'].forEach(sel => $(sel).addEventListener('input', markPresets));
 async function loadSettings() {
   const s = await api.settings.get();
   $('#setAuto').checked = s.autostart; $('#setDelay').value = s.delay; $('#setHidden').checked = s.startHidden;
-  $('#setW').value = s.winWidth; $('#setH').value = s.winHeight; $('#setIdle').value = s.idleMinutes;
+  $('#setW').value = s.winWidth; $('#setH').value = s.winHeight; $('#setIdle').value = Math.round(s.idleMinutes * 60);
   $('#setNotify').value = s.notifyMinutes; $('#setTaskNotify').checked = s.taskNotify;
   api.screenSize().then(z => $('#screenInfo').textContent = `Dostupná plocha monitoru: ${z.width}×${z.height} px (větší hodnota se zmenší).`);
   $('#setState').textContent = 'Stav ve Windows: ' + (s.registered ? 'autostart zapnutý' : 'autostart vypnutý');
@@ -464,7 +468,9 @@ document.querySelectorAll('[data-collapse]').forEach(btn => {
   if (collapsed.has(key)) body.classList.remove('show');
   sync();
   const inst = new bootstrap.Collapse(body, { toggle: false });
-  btn.addEventListener('click', () => inst.toggle());
+  const head = btn.closest('.card-header') || btn; // klik kamkoliv na řádek záhlaví (ne na úchyt pro přetažení)
+  head.classList.add('collapsible');
+  head.addEventListener('click', e => { if (!e.target.closest('.drag-handle, a, input, select')) inst.toggle(); });
   body.addEventListener('hidden.bs.collapse', () => { collapsed.add(key); store.set('collapsed', [...collapsed]); sync(); });
   body.addEventListener('shown.bs.collapse', () => { collapsed.delete(key); store.set('collapsed', [...collapsed]); sync(); });
 });
@@ -958,7 +964,7 @@ $('#pwForm').addEventListener('submit', async e => {
   const err = $('#pwErr'), fail = m => { err.textContent = m; err.classList.remove('d-none'); };
   const n = $('#pwNew').value;
   if (n !== $('#pwNew2').value) return fail('Nová hesla se neshodují.');
-  if (n.length < 3) return fail('Nové heslo musí mít alespoň 3 znaky.');
+  if (!n) return fail('Zadej nové heslo.');
   const r = await api.auth.changePassword($('#pwOld').value, n);
   if (!r.ok) return fail(r.error);
   pwFinish(true);
@@ -1014,13 +1020,23 @@ document.querySelectorAll('[data-pctab]').forEach(b => b.addEventListener('click
 document.querySelectorAll('[data-pcrefresh]').forEach(b => b.addEventListener('click', () => loadPcTab(b.dataset.pcrefresh)));
 setInterval(() => { if (!$('#page-pc').classList.contains('d-none') && pcTab === 'procs' && !document.hidden) loadPcProcs(); }, 5000);
 
+let procAll = [];
 async function loadPcProcs() {
-  const rows = await api.pc.procs();
+  procAll = await api.pc.procs();
+  renderProcs();
+}
+function renderProcs() {
+  const q = $('#procSearch').value.trim().toLowerCase(), LIMIT = 100;
+  const all = q ? procAll.filter(p => p.Name.toLowerCase().includes(q) || String(p.Id) === q) : procAll;
+  const rows = all.slice(0, LIMIT);
+  $('#procInfo').textContent = q ? `Nalezeno ${all.length} z ${procAll.length}`
+    : `${procAll.length} procesů, seřazeno podle RAM (obnovuje se každých 5 s)` + (all.length > LIMIT ? ` – zobrazeno ${LIMIT}` : '');
   $('#pcProcRows').innerHTML = rows.length ? rows.map(p => `<tr>
     <td><b>${esc(p.Name)}</b></td><td class="text-secondary">${p.Id}</td><td class="text-end tabular">${fmtMB(p.MB)}</td><td class="text-end tabular">${p.CPU}</td>
     <td class="text-end">${can('pc.kill') ? `<button class="btn btn-sm btn-outline-danger" data-kill="${p.Id}" data-killname="${esc(p.Name)}" title="Ukončit proces"><i class="bi bi-x-octagon"></i></button>` : ''}</td>
-  </tr>`).join('') : '<tr><td colspan="5" class="text-secondary text-center">Žádná data</td></tr>';
+  </tr>`).join('') : '<tr><td colspan="5" class="text-secondary text-center">Žádný proces nenalezen</td></tr>';
 }
+$('#procSearch').addEventListener('input', renderProcs);
 async function loadServices() {
   svcAll = await api.pc.services();
   renderServices();
@@ -1062,9 +1078,9 @@ document.addEventListener('click', async e => {
   const k = e.target.closest('[data-kill]');
   if (k) {
     const pid = +k.dataset.kill, name = k.dataset.killname;
-    if (!await confirmBox({ title: 'Ukončit proces', body: `Ukončit proces <b>${esc(name)}</b> (PID ${pid})?<br><span class="text-warning small">Neuložená data v něm budou ztracena.</span>`, ok: 'Ukončit', danger: true })) return;
+    if (!await confirmBox({ title: 'Ukončit proces', body: `Ukončit všechny procesy <b>${esc(name)}</b>?<br><span class="text-warning small">Neuložená data v něm budou ztracena.</span>`, ok: 'Ukončit', danger: true })) return;
     const r = await api.pc.kill(pid);
-    toast(r.ok ? `Proces ${name} ukončen.` : r.error, r.ok ? 'success' : 'danger');
+    toast(r.ok ? `Ukončeno: ${name}${r.count > 1 ? ` (${r.count} procesů)` : ""}.` : r.error, r.ok ? 'success' : 'danger');
     return loadPcProcs();
   }
   const s = e.target.closest('[data-svc]');
@@ -1115,3 +1131,25 @@ async function loadAudit() {
 $('#auditRefresh').addEventListener('click', loadAudit);
 $('#auditCat').addEventListener('change', loadAudit);
 $('#auditText').addEventListener('input', () => { clearTimeout(auditTimer); auditTimer = setTimeout(loadAudit, 250); });
+
+// ===== Křížek pro smazání textu v textových polích =====
+document.querySelectorAll('input.form-control').forEach(inp => {
+  const t = inp.getAttribute('type');
+  if ((t && t !== 'text' && t !== 'search') || inp.readOnly || inp.disabled || inp.closest('.input-group')) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'clr-wrap';
+  // okrajové / flex třídy a max-width se přesunou na obal, aby se rozložení nezměnilo
+  [...inp.classList].filter(c => /^(m[tbse]?-\d|flex-\S+|col-\S+)$/.test(c)).forEach(c => { inp.classList.remove(c); wrap.classList.add(c); });
+  if (inp.style.maxWidth) { wrap.style.maxWidth = inp.style.maxWidth; wrap.style.width = '100%'; inp.style.maxWidth = ''; }
+  inp.before(wrap); wrap.append(inp);
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'clr-btn'; btn.tabIndex = -1; btn.title = 'Smazat text'; btn.setAttribute('aria-label', 'Smazat text');
+  btn.innerHTML = '<i class="bi bi-x-lg"></i>';
+  wrap.append(btn);
+  const sync = () => wrap.classList.toggle('has-val', inp.value !== '');
+  inp.addEventListener('input', sync);
+  ['focusin', 'mouseenter'].forEach(ev => wrap.addEventListener(ev, sync));
+  btn.addEventListener('mousedown', e => e.preventDefault()); // pole neztratí fokus
+  btn.addEventListener('click', () => { inp.value = ''; sync(); inp.dispatchEvent(new Event('input', { bubbles: true })); inp.focus(); });
+  sync();
+});
