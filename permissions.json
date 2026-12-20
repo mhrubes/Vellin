@@ -1,0 +1,196 @@
+{
+  "_comment": "Výchozí katalog práv a výchozí nastavení rolí. Skutečné role (upravitelné) se ukládají do system.json. Role ADMIN má vždy všechna práva = true.",
+  "groups": [
+    {
+      "id": "dash",
+      "label": "Dashboard",
+      "icon": "bi-grid",
+      "perms": [
+        {
+          "key": "dash.overview",
+          "label": "Přehled (statistiky)"
+        },
+        {
+          "key": "dash.system",
+          "label": "Tento počítač (CPU, RAM, síť)"
+        },
+        {
+          "key": "dash.disks",
+          "label": "Disky"
+        },
+        {
+          "key": "dash.procs",
+          "label": "Procesy"
+        },
+        {
+          "key": "dash.tasks",
+          "label": "Naplánované věci – zobrazit"
+        },
+        {
+          "key": "dash.tasks.edit",
+          "label": "Naplánované věci – přidávat a mazat",
+          "requires": "dash.tasks"
+        }
+      ]
+    },
+    {
+      "id": "shutdown",
+      "label": "Operace – Plánované vypnutí PC",
+      "icon": "bi-power",
+      "perms": [
+        {
+          "key": "shutdown.view",
+          "label": "Zobrazit stránku Plánované vypnutí PC"
+        },
+        {
+          "key": "shutdown.plan",
+          "label": "Plánovat vypnutí, restart a hibernaci",
+          "requires": "shutdown.view"
+        },
+        {
+          "key": "shutdown.cancel",
+          "label": "Rušit naplánované akce",
+          "requires": "shutdown.view"
+        },
+        {
+          "key": "shutdown.abort",
+          "label": "Zastavit běžící odpočet",
+          "requires": "shutdown.view"
+        }
+      ]
+    },
+    {
+      "id": "pc",
+      "label": "Operace – Správa PC",
+      "icon": "bi-hdd-network",
+      "perms": [
+        {
+          "key": "pc.view",
+          "label": "Zobrazit Správu PC (procesy, služby, spouštění, disky, aktualizace)"
+        },
+        {
+          "key": "pc.kill",
+          "label": "Ukončovat procesy",
+          "requires": "pc.view"
+        },
+        {
+          "key": "pc.services",
+          "label": "Spouštět, zastavovat a restartovat služby",
+          "requires": "pc.view"
+        },
+        {
+          "key": "pc.updates",
+          "label": "Vyhledávat aktualizace Windows",
+          "requires": "pc.view"
+        }
+      ]
+    },
+    {
+      "id": "settings",
+      "label": "Nastavení – Systém",
+      "icon": "bi-gear",
+      "perms": [
+        {
+          "key": "set.startup.view",
+          "label": "Spouštění po přihlášení – zobrazit"
+        },
+        {
+          "key": "set.startup.edit",
+          "label": "Spouštění po přihlášení – měnit",
+          "requires": "set.startup.view"
+        },
+        {
+          "key": "set.security.view",
+          "label": "Zabezpečení – zobrazit"
+        },
+        {
+          "key": "set.security.edit",
+          "label": "Zabezpečení – měnit",
+          "requires": "set.security.view"
+        },
+        {
+          "key": "set.window.view",
+          "label": "Velikost okna – zobrazit"
+        },
+        {
+          "key": "set.window.edit",
+          "label": "Velikost okna – měnit",
+          "requires": "set.window.view"
+        },
+        {
+          "key": "set.notify.view",
+          "label": "Upozornění – zobrazit"
+        },
+        {
+          "key": "set.notify.edit",
+          "label": "Upozornění – měnit",
+          "requires": "set.notify.view"
+        }
+      ]
+    },
+    {
+      "id": "admin",
+      "label": "Nastavení – Správa",
+      "icon": "bi-people",
+      "perms": [
+        {
+          "key": "users.view",
+          "label": "Uživatelé – zobrazit"
+        },
+        {
+          "key": "users.manage",
+          "label": "Uživatelé – přidávat a upravovat",
+          "requires": "users.view"
+        },
+        {
+          "key": "users.delete",
+          "label": "Uživatelé – mazat",
+          "requires": "users.manage"
+        },
+        {
+          "key": "roles.view",
+          "label": "Role – zobrazit"
+        },
+        {
+          "key": "roles.manage",
+          "label": "Role – vytvářet a upravovat",
+          "requires": "roles.view"
+        },
+        {
+          "key": "roles.delete",
+          "label": "Role – mazat",
+          "requires": "roles.manage"
+        },
+        {
+          "key": "audit.view",
+          "label": "Protokol akcí – zobrazit"
+        },
+        {
+          "key": "backup.manage",
+          "label": "Záloha nastavení – export a import"
+        }
+      ]
+    }
+  ],
+  "defaults": {
+    "admin": {
+      "name": "Administrátor",
+      "allTrue": true
+    },
+    "readonly": {
+      "parent": "admin",
+      "name": "Pouze pro čtení",
+      "grant": [
+        "dash.overview",
+        "dash.system",
+        "dash.disks",
+        "dash.procs",
+        "dash.tasks",
+        "shutdown.view",
+        "set.startup.view",
+        "set.window.view",
+        "pc.view"
+      ]
+    }
+  }
+}

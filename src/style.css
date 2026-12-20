@@ -1,0 +1,156 @@
+:root { --accent: #6366f1; --accent2: #22d3ee; }
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(900px 500px at 10% -10%, rgba(99,102,241,.25), transparent 60%),
+    radial-gradient(700px 400px at 100% 0%, rgba(34,211,238,.15), transparent 60%),
+    #0b1120;
+  background-attachment: fixed;
+}
+[data-bs-theme=light] body {
+  background:
+    radial-gradient(900px 500px at 10% -10%, rgba(99,102,241,.18), transparent 60%),
+    radial-gradient(700px 400px at 100% 0%, rgba(34,211,238,.18), transparent 60%),
+    #f1f5fb;
+  background-attachment: fixed;
+}
+.navbar { backdrop-filter: blur(14px); background: rgba(15,23,42,.65) !important; border-bottom: 1px solid rgba(255,255,255,.08) !important; }
+[data-bs-theme=light] .navbar { background: rgba(255,255,255,.7) !important; border-color: rgba(0,0,0,.08) !important; }
+.navbar-brand { font-weight: 700; letter-spacing: .3px; }
+.navbar-brand i { background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.nav-link { border-radius: 10px; padding: .45rem .8rem !important; margin: 0 .15rem; transition: background .15s; }
+.nav-link:hover { background: rgba(127,127,127,.15); }
+.nav-link.active { background: rgba(99,102,241,.25); font-weight: 600; }
+
+.card {
+  border: 1px solid rgba(255,255,255,.09); border-radius: 16px;
+  background: rgba(255,255,255,.045); backdrop-filter: blur(10px);
+  box-shadow: 0 8px 30px rgba(0,0,0,.25);
+}
+[data-bs-theme=light] .card { background: rgba(255,255,255,.75); border-color: rgba(0,0,0,.07); box-shadow: 0 8px 30px rgba(30,41,59,.08); }
+.card-header { background: transparent; border-bottom: 1px solid rgba(127,127,127,.18); font-weight: 600; border-radius: 16px 16px 0 0 !important; }
+.stat { font-size: 2rem; font-weight: 700; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+.btn { border-radius: 10px; transition: transform .1s, box-shadow .15s; }
+.btn:active { transform: scale(.97); }
+.btn-primary { background: linear-gradient(135deg, var(--accent), #4f46e5); border: 0; box-shadow: 0 4px 14px rgba(99,102,241,.4); }
+.btn-primary:hover { background: linear-gradient(135deg, #7477f3, #5b54ea); }
+.form-control, .form-select { border-radius: 10px; }
+.form-control:focus, .form-select:focus { border-color: var(--accent); box-shadow: 0 0 0 .2rem rgba(99,102,241,.25); }
+.form-check-input:checked { background-color: var(--accent); border-color: var(--accent); }
+.progress { height: 8px; border-radius: 99px; background: rgba(127,127,127,.2); }
+.progress-bar { border-radius: 99px; transition: width .5s; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+.progress-bar.bg-danger { background: #ef4444 !important; }
+
+.login-card { max-width: 380px; width: 100%; }
+#user { text-transform: uppercase; }
+.theme-fab { position: fixed; top: 12px; right: 12px; z-index: 1030; border-radius: 50% !important; width: 36px; height: 36px; padding: 0; }
+
+.modal-content { border-radius: 18px; border: 1px solid rgba(255,255,255,.1); box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+.modal-backdrop.show { opacity: .6; backdrop-filter: blur(3px); }
+.toast { border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+.page-enter { animation: fadeUp .25s ease; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* Scrollbar */
+* { scrollbar-width: thin; scrollbar-color: rgba(129,140,248,.55) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(99,102,241,.65), rgba(34,211,238,.55));
+  border-radius: 99px; border: 2px solid transparent; background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #818cf8, #22d3ee); background-clip: padding-box; border: 2px solid transparent; }
+::-webkit-scrollbar-corner { background: transparent; }
+
+/* Procesy */
+.proc-list { display: flex; flex-direction: column; gap: .35rem; }
+.proc {
+  display: flex; align-items: center; gap: .75rem; padding: .5rem .7rem;
+  border-radius: 12px; background: rgba(127,127,127,.08); border: 1px solid rgba(127,127,127,.12);
+  transition: background .15s, transform .15s;
+}
+.proc:hover { background: rgba(99,102,241,.14); transform: translateX(2px); }
+.proc-rank {
+  flex: none; width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center;
+  font-size: .75rem; font-weight: 700; color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent2));
+}
+.proc-main { flex: 1; min-width: 0; }
+.proc-name { font-weight: 600; font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.proc-mb { font-size: .8rem; font-variant-numeric: tabular-nums; font-weight: 600; margin-left: .5rem; white-space: nowrap; }
+.proc-bar { height: 4px; border-radius: 99px; background: rgba(127,127,127,.2); margin-top: .3rem; overflow: hidden; }
+.proc-bar span { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width .5s; }
+.proc-pid { flex: none; font-size: .7rem; color: var(--bs-secondary-color); background: rgba(127,127,127,.15); padding: .15rem .45rem; border-radius: 99px; }
+
+/* Přepnutí téma – plynulý přechod */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .5s; animation-timing-function: ease-in-out; }
+.theme-anim, .theme-anim * { transition: background-color .45s ease, color .45s ease, border-color .45s ease, box-shadow .45s ease !important; }
+
+/* Tlačítko sbalení karty */
+.btn-ghost { border: 0; background: rgba(127,127,127,.12); color: inherit; width: 30px; height: 30px; padding: 0; border-radius: 9px; display: grid; place-items: center; }
+.btn-ghost:hover { background: rgba(99,102,241,.3); }
+.btn-ghost i { transition: transform .2s; }
+
+/* Navbar dropdown "Operace" – otevře se najetím myši */
+.dropdown-menu {
+  border-radius: 14px; border: 1px solid rgba(127,127,127,.2); padding: .4rem;
+  background: rgba(15,23,42,.92); backdrop-filter: blur(14px); box-shadow: 0 12px 36px rgba(0,0,0,.4);
+}
+[data-bs-theme=light] .dropdown-menu { background: rgba(255,255,255,.95); }
+.dropdown-item { border-radius: 9px; padding: .5rem .8rem; }
+.dropdown-item:hover { background: rgba(99,102,241,.2); }
+.dropdown-item.active { background: linear-gradient(135deg, var(--accent), #4f46e5); color: #fff; }
+.nav-link.dropdown-toggle.active { background: rgba(99,102,241,.25); font-weight: 600; }
+@media (min-width: 768px) {
+  .nav-hover .dropdown-menu { display: block; visibility: hidden; opacity: 0; transform: translateY(6px); margin-top: 0; transition: opacity .15s, transform .15s, visibility .15s; }
+  .nav-hover:not(.suppress):hover .dropdown-menu { visibility: visible; opacity: 1; transform: none; }
+}
+
+/* Kruhový časovač relace */
+.session-ring { position: relative; display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; background: transparent; color: inherit; }
+.session-ring svg { transform: rotate(-90deg); display: block; }
+.session-ring circle { fill: none; stroke-width: 3; }
+.session-ring .ring-bg { stroke: rgba(127,127,127,.25); }
+.session-ring .ring-fg { stroke: var(--accent2); stroke-linecap: round; transition: stroke-dashoffset .25s linear, stroke .3s; }
+.session-ring span { position: absolute; font-size: .55rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.session-ring.warn .ring-fg { stroke: #ef4444; }
+.session-ring.warn { animation: ringPulse 1s ease-in-out infinite; }
+@keyframes ringPulse { 50% { transform: scale(1.12); } }
+
+/* Navbar (a jeho dropdown) musí být nad kartami – ty mají vlastní stacking context (backdrop-filter) */
+.navbar { position: relative; z-index: 1040; }
+.navbar .dropdown-menu { z-index: 1050; }
+
+/* Presety jako pilulky */
+.preset { border-radius: 99px; padding: .2rem .8rem; font-size: .8rem; border-color: rgba(127,127,127,.35); color: var(--bs-body-color); }
+.preset:hover:not(:disabled) { background: rgba(99,102,241,.18); border-color: var(--accent); color: var(--bs-body-color); }
+.preset.active { background: linear-gradient(135deg, var(--accent), #4f46e5); border-color: transparent; color: #fff; }
+.preset:disabled { opacity: .4; }
+.input-group-text { background: rgba(127,127,127,.12); border-color: var(--bs-border-color); }
+
+/* Přesouvání sekcí na dashboardu */
+.dash-sec { margin-bottom: 1rem; }
+.drag-handle { cursor: grab; opacity: .45; margin-right: .35rem; font-size: 1.1rem; vertical-align: -2px; transition: opacity .15s; }
+.drag-handle:hover { opacity: 1; color: var(--accent2); }
+.dash-sec:active .drag-handle { cursor: grabbing; }
+.dash-sec.dragging { opacity: .45; }
+.dash-sec.dragging .card { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(99,102,241,.5), 0 12px 36px rgba(0,0,0,.45); }
+
+/* Práva */
+.perm-hidden { display: none !important; }
+#permGroups a { color: var(--accent2); text-decoration: none; }
+#permGroups a:hover { text-decoration: underline; }
+.btn-ghost { cursor: pointer; }
+
+/* Tlačítko zpět v hlavičce detailu: vedle nadpisu, ne nad ním */
+.btn-ghost { display: inline-grid !important; vertical-align: middle; }
+.card-header > span:first-child { display: inline-flex; align-items: center; }
+
+/* Správa PC, protokol, úlohy, grafy */
+.tabular { font-variant-numeric: tabular-nums; }
+.graph { width: 100%; height: 64px; display: block; border-radius: 10px; background: rgba(127,127,127,.07); }
+.task-done .task-title { text-decoration: line-through; }
+.task-done td { opacity: .6; }
+#pcTabs .nav-link { border-radius: 10px; color: inherit; }
+#pcTabs .nav-link.active { background: linear-gradient(135deg, var(--accent), #4f46e5); color: #fff; }
+#page-pc .table, #page-audit .table { --bs-table-bg: transparent; }

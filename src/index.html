@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="cs" data-bs-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; img-src 'self' data:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vellin</title>
+<link href="../node_modules/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="../node_modules/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+<link href="style.css" rel="stylesheet">
+</head>
+<body>
+
+<button class="btn btn-outline-secondary btn-sm theme-fab" id="themeLogin" title="Přepnout světlý/tmavý režim"><i class="bi bi-moon-stars"></i></button>
+
+<!-- LOGIN -->
+<div id="view-login" class="d-none min-vh-100 d-flex align-items-center justify-content-center p-3">
+  <div class="card login-card shadow-lg">
+    <div class="card-body p-4">
+      <div class="text-center mb-4">
+        <i class="bi bi-shield-lock fs-1 text-primary"></i>
+        <h4 class="mt-2" id="loginTitle">Přihlášení</h4>
+      </div>
+      <form id="loginForm" autocomplete="off">
+        <div class="mb-3">
+          <label class="form-label" for="user">Operátor</label>
+          <input id="user" class="form-control" required autofocus>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="pass">Heslo</label>
+          <input id="pass" type="password" class="form-control" required>
+        </div>
+        <div class="mb-3 d-none" id="pass2Wrap">
+          <label class="form-label" for="pass2">Heslo znovu</label>
+          <input id="pass2" type="password" class="form-control">
+        </div>
+        <div id="loginHint" class="small text-secondary mb-3 d-none">Účet je <b>ADMIN</b>. Zvol si heslo, budeš ho potřebovat při každém přihlášení.</div>
+        <div id="loginErr" class="text-danger small mb-3 d-none"></div>
+        <button class="btn btn-primary w-100" id="loginBtn">Přihlásit</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="view-app" class="d-none">
+  <nav class="navbar navbar-expand-md bg-body-tertiary border-bottom">
+    <div class="container">
+      <a class="navbar-brand" href="#dashboard"><i class="bi bi-speedometer2 me-2"></i>Vellin</a>
+      <button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#nav"><span class="navbar-toggler-icon"></span></button>
+      <div id="nav" class="collapse navbar-collapse">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item dropdown nav-hover">
+            <button type="button" class="nav-link dropdown-toggle border-0 bg-transparent" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-lightning-charge me-1"></i>Operace</button>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" data-page="shutdown" data-perm="shutdown.view" href="#shutdown"><i class="bi bi-power me-2"></i>Plánované vypnutí PC</a></li>
+              <li><a class="dropdown-item" data-page="pc" data-perm="pc.view" href="#pc"><i class="bi bi-hdd-network me-2"></i>Správa PC</a></li>
+            </ul>
+          </li>
+          <li class="nav-item dropdown nav-hover">
+            <button type="button" class="nav-link dropdown-toggle border-0 bg-transparent" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-gear me-1"></i>Nastavení</button>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" data-page="settings" data-perm="set.startup.view,set.security.view,set.window.view" href="#settings"><i class="bi bi-pc-display me-2"></i>Systém</a></li>
+              <li><a class="dropdown-item" data-page="roles" data-perm="roles.view" href="#roles"><i class="bi bi-shield-lock me-2"></i>Role</a></li>
+              <li><a class="dropdown-item" data-page="users" data-perm="users.view" href="#users"><i class="bi bi-people me-2"></i>Uživatelé</a></li>
+              <li><a class="dropdown-item" data-page="audit" data-perm="audit.view" href="#audit"><i class="bi bi-journal-text me-2"></i>Protokol akcí</a></li>
+            </ul>
+          </li>
+        </ul>
+        <button type="button" id="sessionRing" class="session-ring me-2" title="Automatické odhlášení při nečinnosti – klikni pro prodloužení">
+          <svg viewBox="0 0 36 36" width="34" height="34">
+            <circle class="ring-bg" cx="18" cy="18" r="15"></circle>
+            <circle class="ring-fg" id="ringFg" cx="18" cy="18" r="15" stroke-dasharray="94.25" stroke-dashoffset="0"></circle>
+          </svg>
+          <span id="ringTxt">5:00</span>
+        </button>
+        <div class="dropdown nav-hover me-3">
+          <button type="button" class="nav-link dropdown-toggle border-0 bg-transparent px-2" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-person-circle me-1"></i><span id="who"></span></button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><button type="button" class="dropdown-item" id="changePw"><i class="bi bi-key me-2"></i>Změnit heslo</button></li>
+          </ul>
+        </div>
+        <button id="themeApp" class="btn btn-outline-secondary btn-sm me-2" title="Přepnout světlý/tmavý režim"><i class="bi bi-moon-stars"></i></button>
+        <button id="logout" class="btn btn-outline-secondary btn-sm">Odhlásit</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-4">
+    <!-- DASHBOARD -->
+    <section id="page-dashboard" class="d-none">
+      <div id="shutBanner" class="alert alert-warning d-none d-flex flex-wrap align-items-center gap-2 mb-3 py-2" role="alert">
+        <i class="bi bi-power fs-5"></i>
+        <span>Nejbližší plánovaná akce: <b id="sbTitle"></b> za <b id="sbLeft" class="tabular"></b></span>
+        <button type="button" class="btn btn-sm btn-outline-dark ms-auto d-none" id="sbCancel"><i class="bi bi-x-circle me-1"></i>Zrušit plán</button>
+      </div>
+      <div class="card mb-3" data-perm="dash.overview">
+        <div class="card-header d-flex justify-content-between align-items-center"><span><i class="bi bi-grid me-2"></i>Přehled</span><button type="button" class="btn btn-sm btn-ghost" data-collapse="ov" title="Sbalit / rozbalit"><i class="bi bi-dash-lg"></i></button></div>
+        <div class="collapse show" id="c-ov"><div class="card-body">
+          <div class="row g-3">
+            <div class="col-6 col-md-3"><div class="text-secondary small">Naplánováno</div><div class="stat" id="sTotal">0</div></div>
+            <div class="col-6 col-md-3"><div class="text-secondary small">Dnes</div><div class="stat" id="sToday">0</div></div>
+            <div class="col-6 col-md-3"><div class="text-secondary small">Vypnutí PC</div><div class="stat" id="sShut">0</div></div>
+            <div class="col-6 col-md-3"><div class="text-secondary small">Následující</div><div class="fw-semibold" id="sNext">–</div></div>
+          </div>
+        </div></div>
+      </div>
+
+      <div id="dashSections">
+      <div class="dash-sec" data-sec="sys" data-perm="dash.system"><div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center"><span><i class="bi bi-pc-display me-2"></i>Tento počítač <span class="text-secondary small ms-2" id="hostInfo"></span></span><button type="button" class="btn btn-sm btn-ghost" data-collapse="sys" title="Sbalit / rozbalit"><i class="bi bi-dash-lg"></i></button></div>
+        <div class="collapse show" id="c-sys"><div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <div class="d-flex justify-content-between small"><span>CPU</span><span id="cpuTxt">–</span></div>
+              <div class="progress mb-1"><div id="cpuBar" class="progress-bar" style="width:0"></div></div>
+              <div class="text-secondary small" id="cpuModel"></div>
+            </div>
+            <div class="col-md-4">
+              <div class="d-flex justify-content-between small"><span>RAM</span><span id="ramTxt">–</span></div>
+              <div class="progress mb-1"><div id="ramBar" class="progress-bar bg-info" style="width:0"></div></div>
+              <div class="text-secondary small">Uptime: <span id="upTxt">–</span></div>
+            </div>
+            <div class="col-md-4">
+              <div class="small mb-1">Síť</div>
+              <div id="netList" class="text-secondary small">–</div>
+            </div>
+          </div>
+          <div class="row g-3 mt-1">
+            <div class="col-md-6"><div class="small text-secondary mb-1">CPU – posledních 3 minuty</div><canvas id="gCpu" class="graph"></canvas></div>
+            <div class="col-md-6"><div class="small text-secondary mb-1">RAM – posledních 3 minuty</div><canvas id="gRam" class="graph"></canvas></div>
+          </div>
+        </div></div>
+      </div></div>
+
+      <div class="dash-sec" data-sec="disk" data-perm="dash.disks"><div class="card">
+          <div class="card-header d-flex justify-content-between align-items-center"><span><i class="bi bi-hdd me-2"></i>Disky</span><button type="button" class="btn btn-sm btn-ghost" data-collapse="disk" title="Sbalit / rozbalit"><i class="bi bi-dash-lg"></i></button></div>
+          <div class="collapse show" id="c-disk"><div class="card-body"><div id="diskList">–</div></div></div>
+        </div></div>
+
+      <div class="dash-sec" data-sec="proc" data-perm="dash.procs"><div class="card">
+          <div class="card-header d-flex justify-content-between align-items-center"><span><i class="bi bi-cpu me-2"></i>Procesy (nejvíc RAM)</span><button type="button" class="btn btn-sm btn-ghost" data-collapse="proc" title="Sbalit / rozbalit"><i class="bi bi-dash-lg"></i></button></div>
+          <div class="collapse show" id="c-proc"><div class="card-body"><div id="procRows" class="proc-list"></div></div></div>
+        </div></div>
+
+      <div class="dash-sec" data-sec="task" data-perm="dash.tasks"><div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center"><span><i class="bi bi-calendar-check me-2"></i>Naplánované věci</span><button type="button" class="btn btn-sm btn-ghost" data-collapse="task" title="Sbalit / rozbalit"><i class="bi bi-dash-lg"></i></button></div>
+        <div class="collapse show" id="c-task"><div class="card-body">
+          <form id="taskForm" class="row g-2 mb-3" data-perm="dash.tasks.edit">
+            <div class="col-md-4"><input id="tTitle" class="form-control" placeholder="Název úlohy" required></div>
+            <div class="col-md-3"><input id="tWhen" type="datetime-local" class="form-control" required></div>
+            <div class="col-md-2"><select id="tRepeat" class="form-select" title="Opakování"><option value="none">Jednou</option><option value="daily">Denně</option><option value="weekly">Týdně</option></select></div>
+            <div class="col-md-3"><button class="btn btn-primary w-100"><i class="bi bi-plus-lg"></i> Přidat</button></div>
+          </form>
+          <div class="table-responsive">
+            <table class="table align-middle mb-0">
+              <thead><tr><th style="width:36px"></th><th>Kdy</th><th>Co</th><th>Typ</th><th></th></tr></thead>
+              <tbody id="taskRows"></tbody>
+            </table>
+          </div>
+        </div></div>
+      </div></div>
+      </div>
+    </section>
+
+    <!-- SHUTDOWN -->
+    <section id="page-shutdown" class="d-none">
+      <div class="row g-3">
+        <div class="col-lg-5" data-perm="shutdown.plan">
+          <div class="card"><div class="card-body">
+            <h5 class="mb-3"><i class="bi bi-power me-2"></i>Nové plánované vypnutí</h5>
+            <form id="shutForm">
+              <div class="btn-group w-100 mb-3" role="group">
+                <input type="radio" class="btn-check" name="sMode" id="m1" value="cal" checked>
+                <label class="btn btn-outline-primary" for="m1"><i class="bi bi-calendar-event"></i> Kalendář</label>
+                <input type="radio" class="btn-check" name="sMode" id="m2" value="time">
+                <label class="btn btn-outline-primary" for="m2"><i class="bi bi-clock"></i> Čas</label>
+                <input type="radio" class="btn-check" name="sMode" id="m3" value="min">
+                <label class="btn btn-outline-primary" for="m3"><i class="bi bi-hourglass-split"></i> Za…</label>
+              </div>
+              <div class="mb-3" data-mode="cal"><label class="form-label">Datum a čas</label><input id="sWhen" type="datetime-local" class="form-control"></div>
+              <div class="mb-3 d-none" data-mode="time"><label class="form-label">Čas (dnes, nebo zítra když už uplynul)</label><input id="sTime" type="time" class="form-control"></div>
+              <div class="mb-3 d-none" data-mode="min"><label class="form-label">Za kolik minut</label>
+                <input id="sMin" type="number" min="1" value="30" class="form-control mb-2">
+                <div class="btn-group btn-group-sm">
+                  <button type="button" class="btn btn-outline-secondary" data-preset="15">15 min</button>
+                  <button type="button" class="btn btn-outline-secondary" data-preset="30">30 min</button>
+                  <button type="button" class="btn btn-outline-secondary" data-preset="60">1 h</button>
+                  <button type="button" class="btn btn-outline-secondary" data-preset="120">2 h</button>
+                </div>
+              </div>
+              <div class="mb-3"><label class="form-label">Akce</label>
+                <select id="sAction" class="form-select">
+                  <option value="s">Vypnout</option>
+                  <option value="r">Restart</option>
+                  <option value="h">Hibernovat</option>
+                </select>
+              </div>
+              <div class="mb-3"><label class="form-label">Opakování</label>
+                <select id="sRepeat" class="form-select">
+                  <option value="none">Jednorázově</option>
+                  <option value="daily">Každý den</option>
+                  <option value="weekdays">Pondělí až pátek</option>
+                  <option value="weekly">Každý týden (stejný den)</option>
+                </select>
+              </div>
+              <div class="form-check form-switch mb-3">
+                <input class="form-check-input" type="checkbox" role="switch" id="sOs" checked>
+                <label class="form-check-label" for="sOs">Provést i když je aplikace zavřená <span class="text-secondary small">(Plánovač úloh Windows)</span></label>
+              </div>
+              <div id="shutErr" class="text-danger small mb-2 d-none"></div>
+              <button class="btn btn-primary w-100">Naplánovat</button>
+            </form>
+          </div></div>
+        </div>
+        <div class="col-lg-7">
+          <div class="card mb-3"><div class="card-body">
+            <h5 class="mb-3">Aktivní plány</h5>
+            <div id="shutList" class="list-group list-group-flush"></div>
+          </div></div>
+          <div class="card" data-perm="shutdown.abort"><div class="card-body">
+            <h6>Zastavit běžící odpočet</h6>
+            <p class="small text-secondary mb-2">Před vypnutím běží ve Windows 30s odpočet. Tady ho můžeš zastavit.</p>
+            <button id="abortBtn" class="btn btn-danger btn-sm"><i class="bi bi-stop-circle me-1"></i>Zastavit odpočet</button>
+            <span id="abortMsg" class="small ms-2"></span>
+          </div></div>
+        </div>
+      </div>
+      <p class="small text-secondary mt-3 mb-0">Aplikace musí v čase plánu běžet. Zavřením okna se schová do systémové lišty a běží dál.</p>
+    </section>
+    <!-- SETTINGS -->
+    <section id="page-settings" class="d-none">
+      <div class="row g-3 align-items-start"><div class="col-lg-6">
+        <div class="card mb-3" data-perm="set.startup.view">
+          <div class="card-header d-flex justify-content-between align-items-center"><span><i class="bi bi-rocket-takeoff me-2"></i>Spouštění po přihlášení</span><button type="button" class="btn btn-sm btn-ghost" data-collapse="auto" title="Sbalit / rozbalit"><i class="bi bi-dash-lg"></i></button></div>
+          <div class="collapse show" id="c-auto"><div class="card-body">
+          <form id="settingsForm" data-perm-edit="set.startup.edit">
+            <div class="form-check form-switch mb-3">
+              <input class="form-check-input" type="checkbox" role="switch" id="setAuto">
+              <label class="form-check-label" for="setAuto">Spouštět aplikaci po přihlášení do Windows</label>
+            </div>
+            <div id="autoOpts">
+              <div class="mb-3">
+                <label class="form-label" for="setDelay">Prodleva po přihlášení (sekundy)</label>
+                <input id="setDelay" type="number" min="0" max="600" value="0" class="form-control mb-2">
+                <div class="d-flex flex-wrap gap-2">
+                  <button type="button" class="btn btn-sm btn-outline-secondary preset" data-delay="0">Hned</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary preset" data-delay="15">15 s</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary preset" data-delay="30">30 s</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary preset" data-delay="60">1 min</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary preset" data-delay="120">2 min</button>
+                </div>
+              </div>
+              <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="setHidden">
+                <label class="form-check-label" for="setHidden">Spustit skrytě v systémové liště</label>
+              </div>
+            </div>
+            <div class="small text-secondary mb-3" id="setState"></div>
+            <button class="btn btn-primary">Uložit</button>
+          </form>
+          <p class="small text-secondary mt-3 mb-0">Prodleva platí jen při startu z přihlášení. Během ní aplikace neběží a plány se nespouštějí.</p>
+        </div></div></div>
+
+        <div class="card" data-perm="set.security.view">
+          <div class="card-header d-flex justify-content-between align-items-center"><span><i class="bi bi-shield-check me-2"></i>Zabezpečení</span><button type="button" class="btn btn-sm btn-ghost" data-collapse="sec" title="Sbalit / rozbalit"><i class="bi bi-dash-lg"></i></button></div>
+          <div class="collapse show" id="c-sec"><div class="card-body">
+            <form id="idleForm" data-perm-edit="set.security.edit">
+              <label class="form-label" for="setIdle">Automatické odhlášení při nečinnosti</label>
+              <div class="input-group mb-2" style="max-width:220px"><input id="setIdle" type="number" min="1" max="60" class="form-control"><span class="input-group-text">minut</span></div>
+              <div class="d-flex flex-wrap gap-2 mb-3">
+                <button type="button" class="btn btn-sm btn-outline-secondary preset" data-idle="1">1 min</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary preset" data-idle="2">2 min</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary preset" data-idle="5">5 min</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary preset" data-idle="10">10 min</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary preset" data-idle="15">15 min</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary preset" data-idle="30">30 min</button>
+              </div>
+              <button class="btn btn-primary">Uložit</button>
+              <p class="small text-secondary mt-3 mb-0">Platí hned po uložení. Minutu před odhlášením se zobrazí varování.</p>
+            </form>
+          </div></div>
+        </div>
+
+        <div class="card mt-3" data-perm="set.notify.view">
+          <div class="card-header d-flex justify-content-between align-items-center"><span><i class="bi bi-bell me-2"></i>Upozornění</span><button type="button" class="btn btn-sm btn-ghost" data-collapse="notify" title="Sbalit / rozbalit"><i class="bi bi-dash-lg"></i></button></div>
+          <div class="collapse show" id="c-notify"><div class="card-body">
+            <form id="notifyForm" data-perm-edit="set.notify.edit">
+              <label class="form-label" for="setNotify">Upozornit před naplánovanou akcí (vypnutí, restart)</label>
+              <div class="input-group mb-2" style="max-width:220px"><input id="setNotify" type="number" min="0" max="120" class="form-control"><span class="input-group-text">minut</span></div>
+              <div class="d-flex flex-wrap gap-2 mb-3">
+                <button type="button" class="btn btn-sm btn-outline-secondary preset" data-notify="0">Vypnuto</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary preset" data-notify="5">5 min</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary preset" data-notify="10">10 min</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary preset" data-notify="15">15 min</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary preset" data-notify="30">30 min</button>
+              </div>
+              <div class="form-check form-switch mb-3">
+                <input class="form-check-input" type="checkbox" role="switch" id="setTaskNotify">
+                <label class="form-check-label" for="setTaskNotify">Připomínat úlohy v čase termínu (oznámení Windows)</label>
+              </div>
+              <button class="btn btn-primary">Uložit</button>
+            </form>
+          </div></div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="card" data-perm="set.window.view">
+          <div class="card-header d-flex justify-content-between align-items-center"><span><i class="bi bi-window me-2"></i>Velikost okna</span><button type="button" class="btn btn-sm btn-ghost" data-collapse="win" title="Sbalit / rozbalit"><i class="bi bi-dash-lg"></i></button></div>
+          <div class="collapse show" id="c-win"><div class="card-body">
+          <form id="windowForm" data-perm-edit="set.window.edit">
+            <div class="row g-2 mb-2">
+              <div class="col"><div class="input-group"><input id="setW" type="number" min="820" max="7680" class="form-control"><span class="input-group-text">px šířka</span></div></div>
+              <div class="col"><div class="input-group"><input id="setH" type="number" min="600" max="4320" class="form-control"><span class="input-group-text">px výška</span></div></div>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mb-2">
+              <button type="button" class="btn btn-sm btn-outline-secondary preset" data-size="1100x760">1100×760</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary preset" data-size="1280x800">1280×800</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary preset" data-size="1366x768">1366×768</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary preset" data-size="1600x900">1600×900</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary preset" data-size="1920x1080">1920×1080</button>
+            </div>
+            <div class="small text-secondary mb-3" id="screenInfo"></div>
+            <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-primary" id="saveBtn" title="Velikost se použije od dalšího spuštění">Uložit</button>
+            <button class="btn btn-outline-warning" id="saveRestart" type="submit"><i class="bi bi-arrow-repeat me-1"></i>Uložit a restartovat</button>
+            <button class="btn btn-outline-secondary" id="resetWin" type="button"><i class="bi bi-arrow-counterclockwise me-1"></i>Vrátit výchozí</button>
+            </div>
+          </form>
+        </div></div></div>
+
+        <div class="card mt-3" data-perm="backup.manage">
+          <div class="card-header d-flex justify-content-between align-items-center"><span><i class="bi bi-archive me-2"></i>Záloha nastavení</span><button type="button" class="btn btn-sm btn-ghost" data-collapse="backup" title="Sbalit / rozbalit"><i class="bi bi-dash-lg"></i></button></div>
+          <div class="collapse show" id="c-backup"><div class="card-body">
+            <p class="small text-secondary">Uloží role, preference a úlohy do souboru, který lze později načíst zpět (třeba na jiném počítači). Heslo účtu ADMIN se nikdy neexportuje.</p>
+            <div class="form-check mb-3">
+              <input class="form-check-input" type="checkbox" id="bkUsers">
+              <label class="form-check-label" for="bkUsers">Zahrnout uživatele a jejich hesla (hash)</label>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-primary" id="bkExport"><i class="bi bi-box-arrow-up me-1"></i>Exportovat</button>
+              <button type="button" class="btn btn-outline-secondary" id="bkImport"><i class="bi bi-box-arrow-in-down me-1"></i>Importovat</button>
+            </div>
+          </div></div>
+        </div>
+      </div></div>
+    </section>
+
+    <!-- SPRÁVA PC -->
+    <section id="page-pc" class="d-none">
+      <div class="card">
+        <div class="card-header">
+          <ul class="nav nav-pills card-header-pills" id="pcTabs">
+            <li class="nav-item"><button type="button" class="nav-link active" data-pctab="procs"><i class="bi bi-cpu me-1"></i>Procesy</button></li>
+            <li class="nav-item"><button type="button" class="nav-link" data-pctab="services"><i class="bi bi-gear-wide-connected me-1"></i>Služby</button></li>
+            <li class="nav-item"><button type="button" class="nav-link" data-pctab="startup"><i class="bi bi-rocket-takeoff me-1"></i>Spouštění</button></li>
+            <li class="nav-item"><button type="button" class="nav-link" data-pctab="disks"><i class="bi bi-hdd me-1"></i>Disky a aktualizace</button></li>
+          </ul>
+        </div>
+        <div class="card-body">
+          <div data-pcpane="procs">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="small text-secondary">30 procesů s největší spotřebou RAM (obnovuje se každých 5 s)</span>
+              <button type="button" class="btn btn-sm btn-outline-secondary" data-pcrefresh="procs"><i class="bi bi-arrow-clockwise me-1"></i>Obnovit</button>
+            </div>
+            <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+              <thead><tr><th>Proces</th><th>PID</th><th class="text-end">RAM</th><th class="text-end">CPU (s)</th><th></th></tr></thead>
+              <tbody id="pcProcRows"></tbody>
+            </table></div>
+          </div>
+          <div data-pcpane="services" class="d-none">
+            <div class="row g-2 mb-2">
+              <div class="col-md-6"><input id="svcSearch" class="form-control form-control-sm" placeholder="Hledat službu (název nebo popis)…"></div>
+              <div class="col-md-3"><select id="svcFilter" class="form-select form-select-sm"><option value="">Všechny stavy</option><option value="Running">Běží</option><option value="Stopped">Zastavené</option></select></div>
+              <div class="col-md-3 text-md-end"><button type="button" class="btn btn-sm btn-outline-secondary" data-pcrefresh="services"><i class="bi bi-arrow-clockwise me-1"></i>Obnovit</button></div>
+            </div>
+            <div class="small text-secondary mb-2" id="svcCount"></div>
+            <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+              <thead><tr><th>Služba</th><th>Stav</th><th>Spouštění</th><th></th></tr></thead>
+              <tbody id="svcRows"></tbody>
+            </table></div>
+          </div>
+          <div data-pcpane="startup" class="d-none">
+            <div class="small text-secondary mb-2">Programy spouštěné s Windows nebo po přihlášení (jen k nahlédnutí).</div>
+            <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+              <thead><tr><th>Název</th><th>Příkaz</th><th>Umístění</th><th>Uživatel</th></tr></thead>
+              <tbody id="startRows"></tbody>
+            </table></div>
+          </div>
+          <div data-pcpane="disks" class="d-none">
+            <h6 class="mb-2">Zdraví fyzických disků</h6>
+            <div class="table-responsive mb-4"><table class="table table-sm align-middle mb-0">
+              <thead><tr><th>Disk</th><th>Typ</th><th>Zdraví</th><th>Stav</th><th class="text-end">Velikost</th></tr></thead>
+              <tbody id="diskHealthRows"></tbody>
+            </table></div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h6 class="mb-0">Windows Update</h6>
+              <button type="button" class="btn btn-sm btn-outline-primary" id="updCheck" data-perm="pc.updates"><i class="bi bi-search me-1"></i>Vyhledat aktualizace</button>
+            </div>
+            <div id="updReboot" class="alert alert-warning py-2 d-none"><i class="bi bi-exclamation-triangle me-1"></i>Windows čeká na restart po instalaci aktualizací.</div>
+            <div id="updFound" class="mb-3"></div>
+            <div class="small text-secondary mb-1">Naposledy nainstalované aktualizace</div>
+            <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+              <thead><tr><th>KB</th><th>Typ</th><th>Instalováno</th></tr></thead>
+              <tbody id="hotRows"></tbody>
+            </table></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROTOKOL AKCÍ -->
+    <section id="page-audit" class="d-none">
+      <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center"><span><i class="bi bi-journal-text me-2"></i>Protokol akcí</span>
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="auditRefresh"><i class="bi bi-arrow-clockwise me-1"></i>Obnovit</button></div>
+        <div class="card-body">
+          <div class="row g-2 mb-3">
+            <div class="col-md-3"><select id="auditCat" class="form-select form-select-sm">
+              <option value="">Všechny kategorie</option><option value="auth">Přihlášení</option><option value="users">Uživatelé</option><option value="roles">Role</option>
+              <option value="plans">Plány vypnutí</option><option value="tasks">Úlohy</option><option value="settings">Nastavení</option><option value="pc">Správa PC</option><option value="backup">Záloha</option><option value="app">Aplikace</option>
+            </select></div>
+            <div class="col-md-5"><input id="auditText" class="form-control form-control-sm" placeholder="Hledat (uživatel, akce, detail)…"></div>
+            <div class="col-md-4 text-md-end small text-secondary align-self-center" id="auditCount"></div>
+          </div>
+          <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Čas</th><th>Uživatel</th><th>Akce</th><th>Detail</th></tr></thead>
+            <tbody id="auditRows"></tbody>
+          </table></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROLES -->
+    <section id="page-roles" class="d-none">
+      <div id="rolesListView">
+        <div class="card">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-shield-lock me-2"></i>Role</span>
+            <button type="button" class="btn btn-primary btn-sm" id="roleAdd" data-perm="roles.manage"><i class="bi bi-plus-lg me-1"></i>Přidat roli</button>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="table align-middle mb-3">
+                <thead><tr><th>Role</th><th>Odvozeno z</th><th>Typ</th><th>Uživatelé</th><th>Práva</th><th></th></tr></thead>
+                <tbody id="roleRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="roleDetailView" class="d-none">
+        <div class="card">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <span><button type="button" class="btn-ghost me-2" id="roleBack" title="Zpět na seznam rolí"><i class="bi bi-arrow-left"></i></button><span id="roleTitle">Detail role</span></span>
+            <span id="roleBadge"></span>
+          </div>
+          <div class="card-body">
+            <div class="mb-3" style="max-width:360px">
+              <label class="form-label" for="roleName">Název role</label>
+              <input id="roleName" class="form-control" maxlength="40">
+            </div>
+            <div class="mb-3" style="max-width:360px" id="roleParentWrap">
+              <label class="form-label" for="roleParent">Odvozeno z role</label>
+              <select id="roleParent" class="form-select"></select>
+              <div class="form-text">Role nikdy nemá víc práv než rodičovská role. Administrátor je kořen celé hierarchie.</div>
+            </div>
+            <div class="alert alert-info py-2 d-none" id="roleAdminNote"><i class="bi bi-info-circle me-1"></i>Administrátor má vždy všechna práva (vše zaškrtnuto) a nejde to změnit.</div>
+            <div id="permGroups" class="row g-3"></div>
+            <div class="d-flex flex-wrap gap-2 mt-4">
+              <button type="button" class="btn btn-primary" id="roleSave">Uložit</button>
+              <button type="button" class="btn btn-outline-danger" id="roleDelete"><i class="bi bi-trash me-1"></i>Smazat roli</button>
+              <button type="button" class="btn btn-outline-secondary" id="roleCancel">Zpět</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- USERS -->
+    <section id="page-users" class="d-none">
+      <div id="usersListView">
+        <div class="card">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-people me-2"></i>Uživatelé</span>
+            <button type="button" class="btn btn-primary btn-sm" id="userAdd" data-perm="users.manage"><i class="bi bi-person-plus me-1"></i>Přidat uživatele</button>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="table align-middle mb-0">
+                <thead><tr><th>Uživatel</th><th>Role</th><th>Práva</th><th></th></tr></thead>
+                <tbody id="userRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="userDetailView" class="d-none">
+        <div class="card">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <span><button type="button" class="btn-ghost me-2" id="userBack" title="Zpět na seznam uživatelů"><i class="bi bi-arrow-left"></i></button><span id="userTitle">Detail uživatele</span></span>
+            <span id="userBadge"></span>
+          </div>
+          <div class="card-body">
+            <div class="row g-3 mb-3">
+              <div class="col-md-4">
+                <label class="form-label" for="userName">Operátor</label>
+                <input id="userName" class="form-control" maxlength="32" autocomplete="off" style="text-transform:uppercase">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="userPass" id="userPassLabel">Heslo</label>
+                <input id="userPass" type="password" class="form-control" autocomplete="new-password">
+                <div class="form-check mt-2">
+                  <input class="form-check-input" type="checkbox" id="userMust" checked>
+                  <label class="form-check-label small" for="userMust">Vynutit změnu hesla při přihlášení</label>
+                </div>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="userRole">Role</label>
+                <select id="userRole" class="form-select"></select>
+              </div>
+            </div>
+            <div class="alert alert-info py-2 d-none" id="userAdminNote"><i class="bi bi-info-circle me-1"></i>Účet ADMIN má vždy všechna práva a nejde měnit.</div>
+            <h6 class="mt-4 mb-1">Práva uživatele</h6>
+            <div class="small text-secondary mb-3">Zaškrtnout jde jen to, co má zvolená role. Zbytek můžeš uživateli odebrat.</div>
+            <div id="userPermGroups" class="row g-3"></div>
+            <div class="d-flex flex-wrap gap-2 mt-4">
+              <button type="button" class="btn btn-primary" id="userSave">Uložit</button>
+              <button type="button" class="btn btn-outline-danger" id="userDelete"><i class="bi bi-trash me-1"></i>Smazat uživatele</button>
+              <button type="button" class="btn btn-outline-secondary" id="userCancel">Zpět</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>  </main>
+</div>
+
+<!-- Změna hesla -->
+<div class="modal fade" id="pwModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" id="pwForm" autocomplete="off">
+      <div class="modal-header border-0 pb-0"><h5 class="modal-title" id="pwTitle">Změna hesla</h5></div>
+      <div class="modal-body">
+        <div class="alert alert-warning py-2 d-none" id="pwForced"><i class="bi bi-shield-exclamation me-1"></i>Správce vyžaduje, abys před pokračováním změnil heslo.</div>
+        <div class="mb-3"><label class="form-label" for="pwOld">Současné heslo</label><input id="pwOld" type="password" class="form-control" autocomplete="current-password" required></div>
+        <div class="mb-3"><label class="form-label" for="pwNew">Nové heslo</label><input id="pwNew" type="password" class="form-control" autocomplete="new-password" required></div>
+        <div class="mb-1"><label class="form-label" for="pwNew2">Nové heslo znovu</label><input id="pwNew2" type="password" class="form-control" autocomplete="new-password" required></div>
+        <div id="pwErr" class="text-danger small mt-2 d-none"></div>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn btn-outline-secondary" id="pwCancel">Zrušit</button>
+        <button type="submit" class="btn btn-primary" id="pwOk">Změnit heslo</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Úprava úlohy -->
+<div class="modal fade" id="taskModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" id="taskEditForm" autocomplete="off">
+      <div class="modal-header border-0 pb-0"><h5 class="modal-title">Upravit úlohu</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div class="mb-3"><label class="form-label" for="teTitle">Název</label><input id="teTitle" class="form-control" maxlength="200" required></div>
+        <div class="row g-2">
+          <div class="col-md-7"><label class="form-label" for="teWhen">Termín</label><input id="teWhen" type="datetime-local" class="form-control" required></div>
+          <div class="col-md-5"><label class="form-label" for="teRepeat">Opakování</label><select id="teRepeat" class="form-select"><option value="none">Jednou</option><option value="daily">Denně</option><option value="weekly">Týdně</option></select></div>
+        </div>
+      </div>
+      <div class="modal-footer border-0 pt-0">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Zrušit</button>
+        <button type="submit" class="btn btn-primary">Uložit</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Potvrzovací modal -->
+<div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header border-0 pb-0"><h5 class="modal-title" id="cmTitle"></h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body" id="cmBody"></div>
+      <div class="modal-footer border-0 pt-0">
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Zrušit</button>
+        <button class="btn btn-primary" id="cmOk">Potvrdit</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal nečinnosti -->
+<div class="modal fade" id="idleModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content text-center">
+      <div class="modal-body p-4">
+        <i class="bi bi-hourglass-split fs-1 text-warning"></i>
+        <h5 class="mt-2">Jsi tu ještě?</h5>
+        <p class="mb-3">Za <b id="idleSec">60</b> s tě z bezpečnostních důvodů odhlásíme.</p>
+        <button class="btn btn-primary w-100 mb-2" id="idleStay">Zůstat přihlášen</button>
+        <button class="btn btn-outline-secondary w-100" id="idleOut">Odhlásit hned</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toasty -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="toasts" style="z-index:2000"></div>
+
+<script src="../node_modules/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+<script src="renderer.js"></script>
+</body>
+</html>
